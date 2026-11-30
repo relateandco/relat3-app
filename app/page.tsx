@@ -49,8 +49,8 @@ export default function HomePreview() {
   const router = useRouter();
   const supabase = createClient();
 
-  // สถานะตรวจสอบการล็อกอินและสิทธิ์การเข้าใช้งาน
   const [authLoading, setAuthLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const [meetingMode, setMeetingMode] = useState<"in-person" | "online" | "upload">("in-person");
   const [language, setLanguage] = useState<"th-TH" | "en-US">("th-TH");
@@ -60,28 +60,23 @@ export default function HomePreview() {
   const [recordDate, setRecordDate] = useState("2026-11-09");
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
 
-  // Departments
   const [departments, setDepartments] = useState<string[]>(DEFAULT_DEPARTMENTS);
   const [selectedDepartment, setSelectedDepartment] = useState<string>(DEFAULT_DEPARTMENTS[0]);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [newDeptInput, setNewDeptInput] = useState("");
 
-  // Meeting Records State (เริ่มต้นว่างเปล่า)
   const [meetingRecords, setMeetingRecords] = useState<MeetingRecord[]>([]);
 
   const [filterDate, setFilterDate] = useState<string>("");
   const [filterDept, setFilterDept] = useState<string>("ALL");
 
-  // State สำหรับเปิดอ่าน / ขยาย / แก้ไขบันทึก
   const [expandedRecordIds, setExpandedRecordIds] = useState<string[]>([]);
   const [viewingRecordModal, setViewingRecordModal] = useState<MeetingRecord | null>(null);
   const [editingRecord, setEditingRecord] = useState<MeetingRecord | null>(null);
 
-  // Extract Action Items Modal
   const [activeRecordForExtract, setActiveRecordForExtract] = useState<MeetingRecord | null>(null);
   const [candidateTasks, setCandidateTasks] = useState<CandidateTask[]>([]);
 
-  // Action Items / Key Dates (เริ่มต้นว่างเปล่า)
   const [actionItems, setActionItems] = useState<ActionItem[]>([]);
 
   const [actionItemFilterDate, setActionItemFilterDate] = useState<string>("");
@@ -89,13 +84,11 @@ export default function HomePreview() {
   const [newStartDate, setNewStartDate] = useState("2026-11-09");
   const [newDueDate, setNewDueDate] = useState("2026-11-16");
 
-  // Executive Brief & Custom Share
   const [summaryTargetDate, setSummaryTargetDate] = useState<string>("2026-11-09");
   const [isSummaryCollapsed, setIsSummaryCollapsed] = useState(false);
   const [editableSummaryText, setEditableSummaryText] = useState("");
   const [isSelectorOpen, setIsSelectorOpen] = useState(false);
 
-  // ID ของรายการที่เลือกเพื่อนำไปแชร์
   const [selectedRecordIdsToShare, setSelectedRecordIdsToShare] = useState<string[]>([]);
   const [selectedTaskIdsToShare, setSelectedTaskIdsToShare] = useState<string[]>([]);
 
@@ -103,7 +96,6 @@ export default function HomePreview() {
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const finalTranscriptRef = useRef<string>("");
 
-  // ตรวจสอบสถานะผู้ใช้: หากไม่ได้ล็อกอินไป /login หรือถ้ายังเป็น pending ให้ไป /pending-approval ทันที
   useEffect(() => {
     const checkAuthAndStatus = async () => {
       setAuthLoading(true);
@@ -127,13 +119,16 @@ export default function HomePreview() {
         return;
       }
 
+      if (profile.role === "admin") {
+        setIsAdmin(true);
+      }
+
       setAuthLoading(false);
     };
 
     checkAuthAndStatus();
   }, [router, supabase]);
 
-  // โหลดข้อมูล LocalStorage
   useEffect(() => {
     const savedDepts = localStorage.getItem("relat3_departments");
     if (savedDepts) {
@@ -598,7 +593,6 @@ export default function HomePreview() {
     }
   };
 
-  // แสดงตัวโหลดขณะที่ระบบกำลังยืนยันสิทธิ์
   if (authLoading) {
     return (
       <div className="min-h-screen bg-[#FDFBF7] flex items-center justify-center text-[#8C7A78] text-xs font-semibold">
@@ -609,14 +603,22 @@ export default function HomePreview() {
 
   return (
     <div className="min-h-screen bg-[#FDFBF7] p-6 md:p-10 text-[#4A3E3D]">
-      {/* Header พร้อมปุ่มลัด Task Dashboard, Calendar และปุ่มออกจากระบบ */}
       <header className="max-w-4xl mx-auto flex items-center justify-between border-b border-[#E8DFD8] pb-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#3A2D28]">Relate & Co.</h1>
           <p className="text-xs text-[#8C7A78] uppercase tracking-widest font-medium mt-0.5">Meeting Planner</p>
         </div>
-        <div className="flex items-center gap-2">
-          {/* ปุ่มลัดไปหน้า Calendar */}
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && (
+            <Link
+              href="/admin/users"
+              className="bg-[#3A2D28] hover:bg-[#2A201C] text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs flex items-center gap-1 transition-all"
+            >
+              <span>🛡️</span>
+              <span>Admin</span>
+            </Link>
+          )}
+
           <Link
             href="/calendar"
             className="bg-white hover:bg-[#FAF7F5] border border-[#E8DFD8] text-[#5C4F4D] px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs flex items-center gap-1 transition-all"
@@ -625,7 +627,6 @@ export default function HomePreview() {
             <span>ปฏิทิน</span>
           </Link>
 
-          {/* ปุ่มลัดไปหน้า Task Dashboard */}
           <Link
             href="/dashboard"
             className="bg-white hover:bg-[#FAF7F5] border border-[#E8DFD8] text-[#5C4F4D] px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs flex items-center gap-1 transition-all"
@@ -654,7 +655,6 @@ export default function HomePreview() {
       </header>
 
       <main className="max-w-4xl mx-auto space-y-6">
-        {/* สรุปผลการประชุมภาพรวมทุกแผนก (Executive Brief & Custom Share Builder) */}
         <section className="bg-white rounded-2xl p-6 shadow-sm border border-[#E0D4CA]">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#F7F2EE]">
             <div>
@@ -709,7 +709,6 @@ export default function HomePreview() {
             </div>
           </div>
 
-          {/* แผงตัวเลือกประเด็นและกำหนดการสำคัญ */}
           {isSelectorOpen && (
             <div className="mt-4 p-4 rounded-xl bg-[#FCFAF8] border border-[#E8DFD8] space-y-4">
               <div>
@@ -838,7 +837,6 @@ export default function HomePreview() {
             </div>
           )}
 
-          {/* กล่องแก้ไขและเกลาภาษา */}
           <div className="mt-4">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-semibold text-[#8C7A78] uppercase tracking-wider flex items-center gap-1">
@@ -874,7 +872,6 @@ export default function HomePreview() {
           </div>
         </section>
 
-        {/* ระบบบันทึกเสียงและถอดความ */}
         <section className="bg-white rounded-2xl p-6 shadow-sm border border-[#EFE8E2]">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-[#F7F2EE]">
             <div>
@@ -1069,7 +1066,6 @@ export default function HomePreview() {
           </div>
         </section>
 
-        {/* คลังบันทึกการประชุมรายวัน (พร้อมปุ่มแก้ไขบันทึก ✏️) */}
         <section className="bg-white rounded-2xl p-6 shadow-sm border border-[#EFE8E2]">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-[#F7F2EE]">
             <div>
@@ -1204,7 +1200,6 @@ export default function HomePreview() {
           </div>
         </section>
 
-        {/* กำหนดการสำคัญ (Key Dates & Follow-ups) */}
         <section className="bg-white rounded-2xl p-6 shadow-sm border border-[#EFE8E2]">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4 pb-3 border-b border-[#F7F2EE]">
             <div>
@@ -1353,7 +1348,6 @@ export default function HomePreview() {
         </section>
       </main>
 
-      {/* Modal แก้ไขบันทึกการประชุม */}
       {editingRecord && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-[9999]">
           <div className="bg-white rounded-2xl p-6 max-w-2xl w-full shadow-2xl border border-[#EFE8E2]">
@@ -1455,7 +1449,6 @@ export default function HomePreview() {
         </div>
       )}
 
-      {/* Modal เปิดอ่านเต็มจอ */}
       {viewingRecordModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-[9999]">
           <div className="bg-white rounded-2xl p-6 max-w-2xl w-full shadow-2xl border border-[#EFE8E2]">
@@ -1511,10 +1504,9 @@ export default function HomePreview() {
         </div>
       )}
 
-      {/* Modal คัดกรอง Action Items */}
       {activeRecordForExtract && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-[9999]">
-          <div className="bg-white rounded-2xl p-6 max-lg w-full shadow-2xl border border-[#EFE8E2]">
+          <div className="bg-white rounded-2xl p-6 max-w-lg w-full shadow-2xl border border-[#EFE8E2]">
             <div className="flex items-center justify-between pb-3 border-b border-[#F7F2EE] mb-4">
               <div>
                 <h3 className="text-base font-bold text-[#3A2D28] flex items-center gap-2">
@@ -1623,7 +1615,6 @@ export default function HomePreview() {
         </div>
       )}
 
-      {/* Settings Modal */}
       {isSettingsOpen && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-[9999]">
           <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-xl border border-[#EFE8E2]">
